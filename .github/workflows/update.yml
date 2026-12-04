@@ -2,8 +2,8 @@ name: Обновление оценок ПСБ
 
 on:
   schedule:
-    - cron: "0 6 * * *"   # каждый день в 06:00 UTC = 09:00 по Москве
-  workflow_dispatch:       # кнопка «Run workflow» вручную
+    - cron: "0 */3 * * *"   # каждые 3 часа (UTC 00, 03, 06... = по Москве 03, 06, 09...)
+  workflow_dispatch:         # кнопка «Run workflow» вручную
     inputs:
       rescan:
         description: "Пересканировать все отзывы с начала (дольше)"
@@ -48,6 +48,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data docs
           git diff --cached --quiet || git commit -m "Обновление оценок $(date -u +%F)"
+          git pull --rebase
           git push
 
       - name: Файлы для отладки (если сбой)
