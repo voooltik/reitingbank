@@ -1,8 +1,11 @@
+
 name: Обновление оценок ПСБ
 
 on:
   schedule:
-    - cron: "17 */3 * * *"   # каждые 3 часа (UTC 00:17, 03:17... = по Москве 03:17, 06:17...)
+    - cron: '17 */3 * * *'
+
+  workflow_dispatch:
     inputs:
       rescan:
         description: "Пересканировать все отзывы с начала (дольше)"
@@ -39,7 +42,7 @@ jobs:
           --db data/psb_ratings.db
           --out docs
           --site
-          ${{ inputs.rescan && '--rescan' || '' }}
+          ${{ github.event_name == 'workflow_dispatch' && inputs.rescan && '--rescan' || '' }}
 
       - name: Сохранить обновление в репозитории
         run: |
