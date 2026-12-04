@@ -357,6 +357,35 @@ def parse_start(s):
 
 # ---------- сбор ----------
 
+def fetch_html(page, url, tries=4):
+    """Открывает страницу и возвращает HTML. Если страница в момент чтения ещё
+    перенаправляется (редирект, проверка браузера), ждёт и пробует снова."""
+    last_err = None
+    for attempt in range(1, tries + 1):
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=60000)
+            try:
+                page.wait_for_load_state("networkidle", timeout=20000)
+            except Exception:
+                pass
+            time.sleep(2)
+            for _ in range(6):
+                try:
+                    return page.content()
+                except Exception as e:
+                    if "navigating" in str(e):
+                        time.sleep(3)
+                        continue
+                    raise
+            last_err = "страница постоянно перезагружается"
+        except Exception as e:
+            last_err = str(e).splitlines()[0][:200]
+        print(f"  попытка {attempt}/{tries} не удалась: {last_err}")
+        time.sleep(5)
+    print(f"Страница не загрузилась: {last_err}")
+    return None
+
+
 def scrape(con, cutoff, full, headed=False, debug=False):
     """Идёт от свежих отзывов к старым, пока не дойдёт до cutoff.
     full=False — дополнительно останавливается на странице, где всё уже известно."""
@@ -377,20 +406,21 @@ def scrape(con, cutoff, full, headed=False, debug=False):
         while True:
             url = BASE + "?is_countable=on" + (f"&lastId={last_id}" if last_id else "")
             page_no += 1
-            page.goto(url, wait_until="domcontentloaded", timeout=60000)
-            try:
-                page.wait_for_load_state("networkidle", timeout=20000)
-            except Exception:
-                pass
-            time.sleep(2)
-            data = extract_from_html(page.content())
+            html = fetch_html(page, url)
+            if html is None:
+                failed = True
+                break
+            data = extract_from_html(html)
             ids, cards = data["ids"], parse_page(data["text"])
 
             if not cards:
                 print(f"Стр. {page_no}: карточки не найдены.")
                 if page_no == 1:
                     failed = True
-                    open("debug.html", "w", encoding="utf-8").write(page.content())
+                    m_t = re.search(r"(?is)<title>(.*?)</title>", html)
+                    print("Заголовок страницы:", (m_t.group(1).strip() if m_t else "—")[:150])
+                    print("Начало текста:", re.sub(r"\s+", " ", data["text"])[:300])
+                    open("debug.html", "w", encoding="utf-8").write(html)
                     open("debug_text.txt", "w", encoding="utf-8").write(data["text"])
                     print("Сохранил debug.html и debug_text.txt — пришлите начало debug_text.txt.")
                 break
@@ -398,7 +428,7 @@ def scrape(con, cutoff, full, headed=False, debug=False):
                 print(f"Стр. {page_no}: нашёл {len(cards)} оценок, но {len(ids)} ссылок на отзывы — "
                       "не могу сопоставить.")
                 failed = True
-                open("debug.html", "w", encoding="utf-8").write(page.content())
+                open("debug.html", "w", encoding="utf-8").write(html)
                 open("debug_text.txt", "w", encoding="utf-8").write(data["text"])
                 print("Сохранил debug.html и debug_text.txt — пришлите начало debug_text.txt.")
                 break
