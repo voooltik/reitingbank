@@ -45,6 +45,7 @@ import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from html.parser import HTMLParser
 
 BASE = "https://www.banki.ru/services/responses/bank/promsvyazbank/"
 DB_PATH = "psb_ratings.db"
@@ -58,7 +59,7 @@ RATING_RE = re.compile(r"Оценка:?\s*(\d)\b")
 JS_PAGE = """
 () => {
   const ids = [], seen = new Set();
-  for (const a of document.querySelectorAll('a[href*="/bank/response/"]')) {
+  for (const a of document.querySelectorAll('a[data-gtm-click*="click_responses_response_user_rating"]')) {
     const m = a.href.match(/response\\/(\\d+)/);
     if (m && !seen.has(m[1])) { seen.add(m[1]); ids.push(m[1]); }
   }
@@ -95,13 +96,34 @@ def parse_card(text):
 
 
 def extract_from_html(html_src):
-    """Из сырого HTML страницы: ID отзывов (по порядку) и текст без тегов."""
+    """Из сырого HTML страницы: ID именно карточек отзывов и весь видимый текст.
+    Не берём SEO-ссылки из нижнего блока страницы: они ведут на старые отзывы,
+    но не имеют оценки в текущем списке."""
     import html as htmllib
-    ids, seen = [], set()
-    for m in re.finditer(r'href="[^"]*?/bank/response/(\d+)', html_src):
-        if m.group(1) not in seen:
-            seen.add(m.group(1))
-            ids.append(m.group(1))
+
+    class ReviewLinksParser(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.ids = []
+            self.seen = set()
+
+        def handle_starttag(self, tag, attrs):
+            if tag.lower() != "a":
+                return
+            attrs = dict(attrs)
+            marker = attrs.get("data-gtm-click", "")
+            if "click_responses_response_user_rating" not in marker:
+                return
+            href = attrs.get("href", "")
+            match = re.search(r"/bank/response/(\d+)", href)
+            if match and match.group(1) not in self.seen:
+                self.seen.add(match.group(1))
+                self.ids.append(match.group(1))
+
+    links_parser = ReviewLinksParser()
+    links_parser.feed(html_src)
+    ids = links_parser.ids
+
     body = re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", " ", html_src)
     body = re.sub(r"(?s)<[^>]+>", "\n", body)
     body = htmllib.unescape(body).replace("\xa0", " ")
