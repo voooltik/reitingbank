@@ -368,6 +368,10 @@ def fetch_html(page, url, tries=4):
                 page.wait_for_load_state("networkidle", timeout=20000)
             except Exception:
                 pass
+            try:
+                page.wait_for_selector('a[href*="/bank/response/"]', state="attached", timeout=30000)
+            except Exception:
+                pass
             time.sleep(2)
             for _ in range(6):
                 try:
@@ -420,6 +424,13 @@ def scrape(con, cutoff, full, headed=False, debug=False):
                     m_t = re.search(r"(?is)<title>(.*?)</title>", html)
                     print("Заголовок страницы:", (m_t.group(1).strip() if m_t else "—")[:150])
                     print("Начало текста:", re.sub(r"\s+", " ", data["text"])[:300])
+                    low = html.lower()
+                    print(f"Размер HTML: {len(html)}; «Оценка:» встречается {html.count('Оценка:')} раз; "
+                          f"ссылок на отзывы: {len(ids)}")
+                    for kw in ("captcha", "qrator", "robot", "доступ ограничен", "blocked",
+                               "cloudflare", "forbidden", "access denied", "недоступ"):
+                        if kw in low:
+                            print("В странице есть слово:", kw)
                     open("debug.html", "w", encoding="utf-8").write(html)
                     open("debug_text.txt", "w", encoding="utf-8").write(data["text"])
                     print("Сохранил debug.html и debug_text.txt — пришлите начало debug_text.txt.")
