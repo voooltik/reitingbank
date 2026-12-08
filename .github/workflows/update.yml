@@ -1,4 +1,3 @@
-
 name: Обновление оценок ПСБ
 
 on:
@@ -9,6 +8,10 @@ on:
     inputs:
       rescan:
         description: "Пересканировать все отзывы с начала (дольше)"
+        type: boolean
+        default: false
+      rescan_chats:
+        description: "Пересканировать отзывы по чатам с начала (долго: открывает каждый отзыв)"
         type: boolean
         default: false
 
@@ -22,7 +25,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -44,6 +47,19 @@ jobs:
           --site
           ${{ github.event_name == 'workflow_dispatch' && inputs.rescan && '--rescan' || '' }}
 
+      # Парсер чатов идёт сразу после обычного. Его сбой не мешает сохранить
+      # обычные оценки: ошибка будет показана отдельным шагом в конце.
+      - name: Сбор отзывов по чатам
+        id: chats
+        continue-on-error: true
+        run: >
+          python psb_chats.py
+          --start 2026-12
+          --db data/psb_chat_ratings.db
+          --out docs/chats
+          --site
+          ${{ github.event_name == 'workflow_dispatch' && inputs.rescan_chats && '--rescan' || '' }}
+
       - name: Сохранить обновление в репозитории
         run: |
           git config user.name "github-actions[bot]"
@@ -53,6 +69,12 @@ jobs:
           git pull --rebase
           git push
 
+      - name: Проверка парсера чатов
+        if: steps.chats.outcome == 'failure'
+        run: |
+          echo "Парсер чатов завершился с ошибкой (обычные оценки сохранены)."
+          exit 1
+
       - name: Файлы для отладки (если сбой)
         if: failure()
         uses: actions/upload-artifact@v4
@@ -61,4 +83,7 @@ jobs:
           path: |
             debug.html
             debug_text.txt
+            debug_chat_page_*.html
+            debug_chat_page_*.txt
+            debug_detail_*.txt
           if-no-files-found: ignore
