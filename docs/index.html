@@ -40,10 +40,19 @@
   tr.bad td { background: var(--bad); }
   .note { color: var(--muted); font-size: .85rem; margin-top: 14px; }
   #err { color: #b42318; display: none; }
+  .tabs { display: flex; gap: 8px; margin: 0 0 24px; flex-wrap: wrap; }
+  .tab { text-decoration: none; color: var(--muted); border: 1px solid var(--line); background: var(--card);
+         padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: .95rem; }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 </style>
 </head>
 <body>
 <main>
+  <nav class="tabs">
+    <a class="tab active" href="./">Все отзывы</a>
+    <a class="tab" href="chats/">Отзывы по чатам</a>
+  </nav>
   <h1>Оценки ПСБ на banki.ru</h1>
   <p class="sub">Только отзывы, которые учитываются в рейтинге. Данные по месяцам, обновляются каждые 3 часа.</p>
 
