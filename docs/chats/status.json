@@ -1,0 +1,23 @@
+{
+ "updated": "08.12.2026 10:05 МСК",
+ "target": 4.0,
+ "checked_total": 62,
+ "uncertain": 3,
+ "months": [
+  {
+   "month": "2026-12",
+   "counts": [
+    0,
+    0,
+    0,
+    0,
+    13
+   ],
+   "n": 13,
+   "avg": 5.0,
+   "need": 0,
+   "status": "✓ цель достигнута",
+   "current": true
+  }
+ ]
+}
