@@ -1,7 +1,7 @@
 {
- "updated": "28.12.2026 04:03 МСК",
+ "updated": "28.12.2026 14:25 МСК",
  "target": 4.0,
- "checked_total": 393,
+ "checked_total": 415,
  "uncertain": 6,
  "months": [
   {
@@ -11,10 +11,10 @@
     3,
     0,
     2,
-    70
+    73
    ],
-   "n": 78,
-   "avg": 4.71,
+   "n": 81,
+   "avg": 4.72,
    "need": 0,
    "status": "✓ цель достигнута",
    "current": true
