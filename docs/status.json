@@ -1,5 +1,5 @@
 {
- "updated": "31.12.2026 17:34 МСК",
+ "updated": "01.01.2027 00:23 МСК",
  "target": 4.0,
  "months": [
   {
@@ -15,7 +15,7 @@
    "avg": 4.75,
    "need": 0,
    "status": "✓ цель достигнута",
-   "current": true
+   "current": false
   }
  ]
 }
